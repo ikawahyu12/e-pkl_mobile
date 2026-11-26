@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../data/repositories/guru_auth_repository.dart';
@@ -5,6 +6,7 @@ import 'guru_forgot_password_page.dart';
 import 'guru_register_page.dart';
 import '../profil/ganti_password_page.dart';
 import '../../../shared/widgets/epkl_colors.dart';
+import '../../../data/repositories/device_token_repository.dart';
 import '../main/main_page.dart';
 
 const _latarLogin = Color(0xFFF2F7FD);
@@ -37,6 +39,20 @@ class _GuruLoginPageState extends State<GuruLoginPage> {
     super.dispose();
   }
 
+  void _sinkronkanTokenPerangkat() {
+    unawaited(() async {
+      try {
+        await DeviceTokenRepository(
+          authRepository: widget.repository,
+        ).registerCurrentToken();
+
+        debugPrint('FCM: token perangkat berhasil disinkronkan.');
+      } catch (error) {
+        debugPrint('FCM: gagal menyinkronkan token: $error');
+      }
+    }());
+  }
+
   Future<void> _masuk() async {
     if (_loading || !_formKey.currentState!.validate()) return;
 
@@ -56,6 +72,7 @@ class _GuruLoginPageState extends State<GuruLoginPage> {
           'Sesi tidak valid atau akun ini bukan akun Guru.',
         );
       }
+      _sinkronkanTokenPerangkat();
       if (!mounted) return;
       final navigator = Navigator.of(context);
       if (session.wajibGantiPassword) {

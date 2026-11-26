@@ -1,23 +1,37 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'services/fcm_service.dart';
 
 import 'data/repositories/guru_auth_repository.dart';
 import 'data/repositories/guru_auth_repository_api.dart';
+import 'data/repositories/device_token_repository.dart';
 import 'features/guru/auth/guru_reset_password_page.dart';
 import 'features/guru/auth/guru_splash_page.dart';
 import 'features/guru/informasi_jurnal/informasi_jurnal_page.dart';
 import 'features/guru/notifikasi/notifikasi_route.dart';
 import 'features/guru/presensi/buat_presensi.dart';
 import 'shared/widgets/epkl_widgets.dart';
+import 'firebase_options.dart';
 
 // Repository autentikasi Guru digunakan bersama oleh halaman aplikasi.
 final guruAuthRepository = GuruAuthRepositoryApi();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi Firebase.
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Mendaftarkan handler untuk pesan FCM saat aplikasi background.
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+  // Menginisialisasi layanan FCM dan notifikasi lokal.
+  await FcmService.initialize();
 
   // Inisialisasi format tanggal bahasa Indonesia.
   await initializeDateFormatting('id_ID', null);
@@ -40,12 +54,26 @@ class _MyAppState extends State<MyApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   StreamSubscription<Uri>? _linkSubscription;
   Uri? _lastHandledLink;
+  StreamSubscription<String>? _fcmTokenRefreshSubscription;
 
   @override
   void initState() {
     super.initState();
 
     _repository = widget.repository ?? guruAuthRepository;
+    _fcmTokenRefreshSubscription = FcmService.onTokenRefresh.listen((
+      token,
+    ) async {
+      try {
+        await DeviceTokenRepository(
+          authRepository: _repository,
+        ).registerToken(token);
+
+        debugPrint('FCM: token perangkat berhasil diperbarui.');
+      } catch (error) {
+        debugPrint('FCM: gagal memperbarui token: $error');
+      }
+    });
     _appLinks = AppLinks();
     _linkSubscription = _appLinks.uriLinkStream.listen(
       _handleIncomingLink,
@@ -89,6 +117,7 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _linkSubscription?.cancel();
+    _fcmTokenRefreshSubscription?.cancel();
     super.dispose();
   }
 

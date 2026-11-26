@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../data/models/guru_auth_session.dart';
 import '../../../data/repositories/guru_auth_repository.dart';
+import '../../../data/repositories/device_token_repository.dart';
 import '../main/main_page.dart';
 import '../profil/ganti_password_page.dart';
 import 'guru_login_page.dart';
@@ -25,6 +27,20 @@ class _GuruSplashPageState extends State<GuruSplashPage> {
     _periksaSesi();
   }
 
+  void _sinkronkanTokenPerangkat() {
+    unawaited(() async {
+      try {
+        await DeviceTokenRepository(
+          authRepository: widget.repository,
+        ).registerCurrentToken();
+
+        debugPrint('FCM: token perangkat berhasil disinkronkan.');
+      } catch (error) {
+        debugPrint('FCM: gagal menyinkronkan token: $error');
+      }
+    }());
+  }
+
   Future<void> _periksaSesi() async {
     GuruAuthSession? session;
     try {
@@ -35,6 +51,10 @@ class _GuruSplashPageState extends State<GuruSplashPage> {
 
     await Future<void>.delayed(const Duration(milliseconds: 1800));
     if (!mounted) return;
+
+    if (session?.isValidGuruSession == true) {
+      _sinkronkanTokenPerangkat();
+    }
     final navigator = Navigator.of(context);
     final Widget tujuan;
     if (session?.isValidGuruSession != true) {
