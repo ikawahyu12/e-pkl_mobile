@@ -33,6 +33,25 @@ class SiswaBimbinganRepositoryApi implements SiswaBimbinganRepository {
   }
 
   @override
+  Future<int> ambilJumlahSiswaTerpantau() async {
+    final response = await _apiClient.send(
+      method: 'GET',
+      path: 'guru/siswa-bimbingan',
+      queryParameters: const {'per_page': '1'},
+    );
+    final meta = response['meta'];
+    if (meta is! Map) {
+      throw const FormatException('Metadata jumlah siswa tidak valid.');
+    }
+
+    final total = num.tryParse('${meta['total'] ?? ''}');
+    if (total == null || total < 0 || total != total.toInt()) {
+      throw const FormatException('Jumlah siswa dari API tidak valid.');
+    }
+    return total.toInt();
+  }
+
+  @override
   Future<SiswaBimbingan> ambilDetail(String id) async {
     final response = await _apiClient.send(
       method: 'GET',

@@ -3,6 +3,7 @@ import '../models/siswa_bimbingan_model.dart';
 abstract class SiswaBimbinganRepository {
   Future<List<SiswaBimbingan>> ambilDaftar();
   Future<SiswaBimbingan> ambilDetail(String id);
+  Future<int> ambilJumlahSiswaTerpantau();
 }
 
 /// Data dummy (12 siswa, sesuai "Total 12 siswa" di desain).
@@ -164,5 +165,11 @@ class SiswaBimbinganRepositoryMock implements SiswaBimbinganRepository {
       (s) => s.id == id,
       orElse: () => throw Exception('Siswa tidak ditemukan'),
     );
+  }
+
+  @override
+  Future<int> ambilJumlahSiswaTerpantau() async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    return _data.length;
   }
 }

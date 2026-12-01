@@ -7,6 +7,7 @@ import 'package:e_pkl/data/repositories/guru_api_client.dart';
 import 'package:e_pkl/data/repositories/guru_auth_repository.dart';
 import 'package:e_pkl/data/repositories/guru_presensi_repository_api.dart';
 import 'package:e_pkl/data/repositories/profil_guru_repository_api.dart';
+import 'package:e_pkl/data/repositories/siswa_bimbingan_repository_api.dart';
 import 'package:e_pkl/features/guru/agenda/agenda_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -67,6 +68,31 @@ http.Response _response(Map<String, dynamic> body, {int statusCode = 200}) =>
     );
 
 void main() {
+  test(
+    'monitoring reads the total count from paginated student metadata',
+    () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/api/v1/guru/siswa-bimbingan');
+        expect(request.url.queryParameters['per_page'], '1');
+        return _response({
+          'success': true,
+          'data': [
+            {'id': 1, 'nama': 'Siswa Uji'},
+          ],
+          'meta': {'total': 14, 'per_page': 1, 'last_page': 14},
+        });
+      });
+      final auth = _AuthRepositoryFake();
+      final repository = SiswaBimbinganRepositoryApi(
+        apiClient: GuruApiClient(authRepository: auth, client: client),
+      );
+
+      expect(await repository.ambilJumlahSiswaTerpantau(), 14);
+      client.close();
+    },
+  );
+
   test(
     'profile API reads and updates profile without directly changing email',
     () async {

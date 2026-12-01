@@ -1,20 +1,96 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/siswa_bimbingan_repository.dart';
+import '../../../data/repositories/siswa_bimbingan_repository_api.dart';
 import '../../../shared/widgets/epkl_colors.dart';
 import '../agenda/agenda_page.dart';
 import '../informasi_jurnal/informasi_jurnal_page.dart';
 import '../presensi/presensi.dart';
 
-// ============================================================
-// DATA PALSU (sementara). Nanti ganti dengan data dari backend.
-// ============================================================
-const int dummyJumlahSiswaTerpantau = 10;
+class MonitoringPage extends StatefulWidget {
+  final SiswaBimbinganRepository? repository;
 
-class MonitoringPage extends StatelessWidget {
-  const MonitoringPage({super.key});
+  const MonitoringPage({super.key, this.repository});
 
+  @override
+  State<MonitoringPage> createState() => _MonitoringPageState();
+}
+
+class _MonitoringPageState extends State<MonitoringPage>
+    with WidgetsBindingObserver {
+  static const _intervalPembaruan = Duration(seconds: 30);
   static const _biruGelap = Color(0xFF0F172A);
   static const _abu = Color(0xFF64748B);
+
+  late final SiswaBimbinganRepository _repository =
+      widget.repository ?? SiswaBimbinganRepositoryApi();
+  Timer? _timer;
+  int? _jumlahSiswaTerpantau;
+  bool _requestInProgress = false;
+  bool _memuat = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _muatJumlahSiswa();
+    _jadwalkanPembaruan();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _muatJumlahSiswa();
+      _jadwalkanPembaruan();
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  void _jadwalkanPembaruan() {
+    _timer?.cancel();
+    _timer = Timer.periodic(_intervalPembaruan, (_) => _muatJumlahSiswa());
+  }
+
+  Future<void> _muatJumlahSiswa() async {
+    if (_requestInProgress) return;
+    _requestInProgress = true;
+    if (mounted) {
+      setState(() {
+        _memuat = true;
+        _error = null;
+      });
+    }
+    try {
+      final jumlah = await _repository.ambilJumlahSiswaTerpantau();
+      if (!mounted) return;
+      setState(() {
+        _jumlahSiswaTerpantau = jumlah;
+        _memuat = false;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _memuat = false;
+          _error = 'Jumlah siswa gagal diperbarui.';
+        });
+      }
+    } finally {
+      _requestInProgress = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +224,7 @@ class MonitoringPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -183,12 +259,12 @@ class MonitoringPage extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Ringkasan hari ini',
+                        'Jumlah siswa bimbingan',
                         style: TextStyle(
                           fontSize: 11,
                           color: _abu,
@@ -196,16 +272,7 @@ class MonitoringPage extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 5),
-                      Text(
-                        '$dummyJumlahSiswaTerpantau siswa terpantau',
-                        maxLines: 2,
-                        style: TextStyle(
-                          fontSize: 18,
-                          height: 1.15,
-                          fontWeight: FontWeight.w800,
-                          color: _biruGelap,
-                        ),
-                      ),
+                      _buildJumlahSiswa(),
                     ],
                   ),
                 ),
@@ -228,6 +295,62 @@ class MonitoringPage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildJumlahSiswa() {
+    if (_jumlahSiswaTerpantau == null) {
+      if (_error != null) {
+        return TextButton(
+          onPressed: _muatJumlahSiswa,
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            alignment: Alignment.centerLeft,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(_error!, style: const TextStyle(color: Colors.red)),
+        );
+      }
+      return const SizedBox(
+        height: 22,
+        width: 22,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '$_jumlahSiswaTerpantau siswa terpantau',
+            maxLines: 2,
+            style: const TextStyle(
+              fontSize: 18,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              color: _biruGelap,
+            ),
+          ),
+        ),
+        if (_memuat) ...[
+          const SizedBox(width: 8),
+          const SizedBox(
+            height: 14,
+            width: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Coba perbarui lagi',
+            onPressed: _muatJumlahSiswa,
+            icon: const Icon(Icons.refresh, size: 18, color: Colors.red),
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ],
     );
   }
 }

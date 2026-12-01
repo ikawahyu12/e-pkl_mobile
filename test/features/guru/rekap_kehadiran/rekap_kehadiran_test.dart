@@ -17,6 +17,9 @@ class _SiswaRepositoryFake implements SiswaBimbinganRepository {
   @override
   Future<SiswaBimbingan> ambilDetail(String id) async =>
       data.firstWhere((siswa) => siswa.id == id);
+
+  @override
+  Future<int> ambilJumlahSiswaTerpantau() async => data.length;
 }
 
 class _IzinRepositoryFake implements IzinGuruRepository {
