@@ -4,11 +4,13 @@ import '../../../data/models/notifikasi_model.dart';
 import '../../../data/repositories/notifikasi_repository.dart';
 import '../../../data/repositories/penilaian_repository.dart';
 import '../../../data/repositories/siswa_bimbingan_repository.dart';
+import '../../../data/repositories/siswa_bimbingan_repository_api.dart';
 import '../../../shared/widgets/epkl_widgets.dart';
 import '../common/guru_ui.dart';
 import '../penilaian/hasil_penilaian_page.dart';
 import '../siswa_bimbingan/detail_siswa_page.dart';
 import '../../../data/repositories/penilaian_repository_api.dart';
+import '../../../data/repositories/notifikasi_repository_api.dart';
 
 /// Daftar notifikasi guru pembimbing.
 ///
@@ -42,9 +44,9 @@ class NotifikasiGuruPage extends StatefulWidget {
 
 class _NotifikasiGuruPageState extends State<NotifikasiGuruPage> {
   late final NotifikasiRepository _repo =
-      widget.repository ?? NotifikasiRepositoryMock();
+      widget.repository ?? NotifikasiRepositoryApi();
   late final SiswaBimbinganRepository _siswaRepo =
-      widget.siswaRepository ?? SiswaBimbinganRepositoryMock();
+      widget.siswaRepository ?? SiswaBimbinganRepositoryApi();
   late final PenilaianRepository _nilaiRepo =
       widget.penilaianRepository ?? PenilaianRepositoryApi();
 
