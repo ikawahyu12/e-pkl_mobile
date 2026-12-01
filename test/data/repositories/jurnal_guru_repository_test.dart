@@ -76,7 +76,9 @@ Map<String, dynamic> _sampleJournal({int id = 3}) {
     'kegiatan': 'Kegiatan siswa',
     'hasil': 'Hasil siswa',
     'kendala': 'Kendala siswa',
-    'siswa': {'id': 8, 'nama_lengkap': 'Siswa Uji', 'nisn': '12345'},
+    'siswa_id': 8,
+    'siswa_nama': 'Siswa Uji',
+    'siswa_nisn': '12345',
     'dokumentasi': [
       {
         'id': 9,

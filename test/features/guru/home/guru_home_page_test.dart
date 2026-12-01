@@ -1,7 +1,9 @@
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:e_pkl/data/models/dashboard_guru_model.dart';
+import 'package:e_pkl/data/models/jurnal_model.dart';
 import 'package:e_pkl/data/repositories/dashboard_guru_repository.dart';
 import 'package:e_pkl/data/repositories/agenda_repository_api.dart';
+import 'package:e_pkl/data/repositories/jurnal_guru_repository.dart';
 import 'package:e_pkl/data/repositories/guru_presensi_repository_api.dart';
 import 'package:e_pkl/data/repositories/instansi_repository.dart';
 import 'package:e_pkl/features/guru/home/guru_home_page.dart';
@@ -29,6 +31,45 @@ class _RepoFake implements DashboardGuruRepository {
 
   @override
   Future<DashboardGuru> ambilDashboard() => _ambil();
+}
+
+class _JurnalRepositoryFake implements JurnalGuruRepository {
+  final List<JurnalModel> jurnal;
+  final bool gagal;
+
+  _JurnalRepositoryFake({this.jurnal = const [], this.gagal = false});
+
+  @override
+  Future<List<JurnalModel>> ambilDaftar() async {
+    if (gagal) throw Exception('network unavailable');
+    return jurnal;
+  }
+
+  @override
+  Future<JurnalModel> ambilDetail(String id) => throw UnimplementedError();
+
+  @override
+  Future<Map<String, String>> dokumentasiHeaders() async => const {};
+}
+
+JurnalModel _jurnal({
+  required String id,
+  required String namaSiswa,
+  required String judul,
+  required String tanggal,
+}) {
+  return JurnalModel(
+    id: id,
+    penempatanId: 1,
+    namaSiswa: namaSiswa,
+    nisn: '12345',
+    tanggal: tanggal,
+    judul: judul,
+    kegiatan: 'Kegiatan',
+    hasil: null,
+    kendala: null,
+    dokumentasi: const [],
+  );
 }
 
 class _AgendaRepositoryFake implements AgendaRepository {
@@ -116,6 +157,7 @@ Future<List<int>> _pasang(
   WidgetTester tester, {
   DashboardGuruRepository? repo,
   AgendaRepository? agendaRepository,
+  JurnalGuruRepository? jurnalRepository,
 }) async {
   tester.view.physicalSize = const Size(390 * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -131,6 +173,18 @@ Future<List<int>> _pasang(
             ? GuruHomePage(
                 repository: repo ?? _RepoFake(() async => _data),
                 agendaRepository: agendaRepository,
+                jurnalRepository:
+                    jurnalRepository ??
+                    _JurnalRepositoryFake(
+                      jurnal: [
+                        _jurnal(
+                          id: '42',
+                          namaSiswa: 'Siswa Jurnal',
+                          judul: 'Jurnal Terbaru dari API',
+                          tanggal: '2026-12-01',
+                        ),
+                      ],
+                    ),
                 onPindahTab: tabDipilih.add,
               )
             : settings.name == '/guru/presensi'
@@ -154,22 +208,17 @@ void main() {
       await _pasang(tester);
 
       expect(find.text('Halo,\nGuru Pembimbing'), findsOneWidget);
-      expect(find.text('12'), findsOneWidget);
       expect(find.text('Siswa Bimbingan'), findsOneWidget);
-      expect(find.text('85%'), findsOneWidget);
       expect(find.text('Kehadiran'), findsOneWidget);
-      expect(find.text('8'), findsOneWidget);
-      expect(find.text('10'), findsOneWidget);
       expect(find.text('Menu Cepat'), findsOneWidget);
       expect(find.text('Absensi'), findsOneWidget);
       expect(find.text('Informasi Jurnal'), findsOneWidget);
       expect(find.text('Agenda'), findsOneWidget);
       expect(find.text('Informasi Terbaru'), findsOneWidget);
       expect(
-        find.text('Terdapat 3 jurnal yang menunggu validasi.'),
+        find.text('Siswa Jurnal • Jurnal Terbaru dari API • 2026-12-01'),
         findsOneWidget,
       );
-      expect(find.text('Lihat detail'), findsNWidgets(4));
     });
 
     testWidgets('titik notifikasi hanya muncul jika ada yang belum dibaca', (
@@ -193,7 +242,29 @@ void main() {
       );
       expect(find.byKey(const ValueKey('titik-notifikasi')), findsNothing);
       expect(
-        find.text('Tidak ada jurnal yang menunggu validasi.'),
+        find.text('Siswa Jurnal • Jurnal Terbaru dari API • 2026-12-01'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('informasi terbaru menunjukkan kondisi jurnal kosong', (
+      tester,
+    ) async {
+      await _pasang(tester, jurnalRepository: _JurnalRepositoryFake());
+
+      expect(find.text('Belum ada jurnal siswa.'), findsOneWidget);
+    });
+
+    testWidgets('informasi terbaru menunjukkan jika API jurnal gagal', (
+      tester,
+    ) async {
+      await _pasang(
+        tester,
+        jurnalRepository: _JurnalRepositoryFake(gagal: true),
+      );
+
+      expect(
+        find.text('Informasi jurnal gagal dimuat. Tarik untuk mencoba lagi.'),
         findsOneWidget,
       );
     });

@@ -44,8 +44,11 @@ class JurnalModel {
     return JurnalModel(
       id: json['id']?.toString() ?? '',
       penempatanId: int.tryParse(json['penempatan_id']?.toString() ?? ''),
-      namaSiswa: siswa['nama_lengkap']?.toString() ?? '',
-      nisn: siswa['nisn']?.toString() ?? '',
+      namaSiswa:
+          siswa['nama_lengkap']?.toString() ??
+          json['siswa_nama']?.toString() ??
+          '',
+      nisn: siswa['nisn']?.toString() ?? json['siswa_nisn']?.toString() ?? '',
       tanggal: json['tanggal']?.toString() ?? '',
       judul: json['judul']?.toString() ?? '',
       kegiatan: json['kegiatan']?.toString() ?? '',

@@ -2,8 +2,10 @@ import 'package:e_pkl/features/guru/agenda/agenda_page.dart';
 import 'package:flutter/material.dart';
 
 import '../../../data/models/dashboard_guru_model.dart';
+import '../../../data/models/jurnal_model.dart';
 import '../../../data/repositories/dashboard_guru_repository.dart';
 import '../../../data/repositories/agenda_repository_api.dart';
+import '../../../data/repositories/jurnal_guru_repository.dart';
 import '../../../shared/utils/guru_navigasi.dart';
 import '../../../shared/widgets/epkl_widgets.dart';
 import '../informasi_jurnal/informasi_jurnal_page.dart';
@@ -19,6 +21,7 @@ import '../presensi/buat_presensi.dart';
 class GuruHomePage extends StatefulWidget {
   final DashboardGuruRepository? repository;
   final AgendaRepository? agendaRepository;
+  final JurnalGuruRepository? jurnalRepository;
 
   /// Dipanggil saat pintasan menuju sebuah tab (index mengikuti
   /// [GuruTujuan.tab]: Siswa=1, Monitoring=2, Profil=3).
@@ -30,6 +33,7 @@ class GuruHomePage extends StatefulWidget {
     super.key,
     this.repository,
     this.agendaRepository,
+    this.jurnalRepository,
     this.onPindahTab,
     this.tampilkanAppBar = true,
     this.onAdaNotifikasiBaru,
@@ -42,15 +46,21 @@ class GuruHomePage extends StatefulWidget {
 class _GuruHomePageState extends State<GuruHomePage> {
   late final DashboardGuruRepository _repo =
       widget.repository ?? const DashboardGuruRepositoryMock();
+  late final JurnalGuruRepository _jurnalRepo =
+      widget.jurnalRepository ?? JurnalGuruRepositoryApi();
 
   DashboardGuru? _data;
+  JurnalModel? _jurnalTerbaru;
   bool _loading = true;
+  bool _memuatJurnal = false;
   String? _error;
+  String? _errorJurnal;
 
   @override
   void initState() {
     super.initState();
     _muat();
+    _muatJurnal();
   }
 
   /// [senyap] = true untuk pull-to-refresh: data lama tetap tampil.
@@ -79,6 +89,49 @@ class _GuruHomePageState extends State<GuruHomePage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _muatJurnal() async {
+    if (_memuatJurnal) return;
+    setState(() {
+      _memuatJurnal = true;
+      _errorJurnal = null;
+    });
+    try {
+      final jurnal = await _jurnalRepo.ambilDaftar();
+      if (!mounted) return;
+      setState(() {
+        _jurnalTerbaru = jurnal.isEmpty ? null : jurnal.first;
+        _errorJurnal = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _errorJurnal = 'Gagal memuat informasi jurnal.');
+    } finally {
+      if (mounted) setState(() => _memuatJurnal = false);
+    }
+  }
+
+  Future<void> _segarkan() async {
+    await Future.wait([_muat(senyap: true), _muatJurnal()]);
+  }
+
+  String get _keteranganJurnal {
+    if (_memuatJurnal) return 'Memuat informasi jurnal...';
+    if (_errorJurnal != null) {
+      return 'Informasi jurnal gagal dimuat. Tarik untuk mencoba lagi.';
+    }
+    final jurnal = _jurnalTerbaru;
+    if (jurnal == null) return 'Belum ada jurnal siswa.';
+
+    final namaSiswa = jurnal.namaSiswa.trim();
+    final judul = jurnal.judul.trim();
+    final info = [
+      if (namaSiswa.isNotEmpty) namaSiswa,
+      if (judul.isNotEmpty) judul,
+      if (jurnal.tanggal.isNotEmpty) jurnal.tanggal,
+    ];
+    return info.isEmpty ? 'Jurnal terbaru tersedia.' : info.join(' • ');
   }
 
   void _snack(String pesan) {
@@ -139,7 +192,7 @@ class _GuruHomePageState extends State<GuruHomePage> {
     }
 
     return RefreshIndicator(
-      onRefresh: () => _muat(senyap: true),
+      onRefresh: _segarkan,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -238,7 +291,7 @@ class _GuruHomePageState extends State<GuruHomePage> {
           EpklInfoTile(
             icon: Icons.campaign,
             judul: 'Informasi Terbaru',
-            keterangan: data.infoTerbaru,
+            keterangan: _keteranganJurnal,
             onTap: () => _buka(GuruTujuan.jurnal),
           ),
         ],
