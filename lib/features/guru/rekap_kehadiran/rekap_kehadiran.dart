@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/models/pengajuan_izin_model.dart';
 import '../../../data/models/siswa_bimbingan_model.dart';
+import '../../../data/repositories/izin_guru_repository.dart';
 import '../../../data/repositories/siswa_bimbingan_repository.dart';
 import '../../../data/repositories/siswa_bimbingan_repository_api.dart';
 import '../../../shared/widgets/epkl_widgets.dart';
 import '../common/guru_ui.dart';
+import 'riwayat_izin_siswa_page.dart';
 
 class RekapKehadiranPage extends StatefulWidget {
   final SiswaBimbinganRepository? repository;
+  final IzinGuruRepository? izinRepository;
 
-  const RekapKehadiranPage({super.key, this.repository});
+  const RekapKehadiranPage({super.key, this.repository, this.izinRepository});
 
   @override
   State<RekapKehadiranPage> createState() => _RekapKehadiranPageState();
@@ -18,8 +22,11 @@ class RekapKehadiranPage extends StatefulWidget {
 class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
   late final SiswaBimbinganRepository _repository =
       widget.repository ?? SiswaBimbinganRepositoryApi();
+  late final IzinGuruRepository _izinRepository =
+      widget.izinRepository ?? IzinGuruRepositoryApi();
 
   List<SiswaBimbingan> _siswa = [];
+  List<PengajuanIzinModel> _pengajuanIzin = [];
   bool _loading = true;
   String? _error;
 
@@ -38,10 +45,20 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
     }
 
     try {
-      final data = await _repository.ambilDaftar();
+      var dataSiswa = <SiswaBimbingan>[];
+      var dataIzin = <PengajuanIzinModel>[];
+      await Future.wait<void>([
+        () async {
+          dataSiswa = await _repository.ambilDaftar();
+        }(),
+        () async {
+          dataIzin = await _izinRepository.ambilDaftar();
+        }(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _siswa = data;
+        _siswa = dataSiswa;
+        _pengajuanIzin = dataIzin;
         _loading = false;
       });
     } catch (_) {
@@ -56,23 +73,16 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
   int get _jumlahHadir =>
       _siswa.where((siswa) => siswa.status == StatusKehadiran.hadir).length;
 
-  int get _jumlahIzin =>
-      _siswa.where((siswa) => siswa.status == StatusKehadiran.izin).length;
+  int get _jumlahIzin => _pengajuanIzin
+      .where((izin) => izin.jenis.trim().toLowerCase() == 'izin')
+      .length;
 
-  int get _jumlahSakit =>
-      _siswa.where((siswa) => siswa.status == StatusKehadiran.sakit).length;
+  int get _jumlahSakit => _pengajuanIzin
+      .where((izin) => izin.jenis.trim().toLowerCase() == 'sakit')
+      .length;
 
-  int get _jumlahAlpha =>
-      _siswa.where((siswa) => siswa.status == StatusKehadiran.alpha).length;
-
-  double get _rataRataKehadiran {
-    if (_siswa.isEmpty) return 0;
-    final total = _siswa.fold<int>(
-      0,
-      (jumlah, siswa) => jumlah + siswa.persentaseKehadiran,
-    );
-    return total / _siswa.length;
-  }
+  int get _totalKehadiran =>
+      _siswa.fold(0, (total, siswa) => total + siswa.jumlahHadir);
 
   @override
   Widget build(BuildContext context) {
@@ -101,12 +111,29 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: _buildStatCard(
                           'Hadir',
                           _jumlahHadir.toString(),
                           Colors.green,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => DaftarSiswaHadirPage(
+                                  siswa: _siswa
+                                      .where(
+                                        (siswa) =>
+                                            siswa.status ==
+                                            StatusKehadiran.hadir,
+                                      )
+                                      .toList(growable: false),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -115,26 +142,36 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
                           'Izin',
                           _jumlahIzin.toString(),
                           Colors.orange,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => RiwayatIzinSiswaPage(
+                                  statusIzin: 'izin',
+                                  repository: widget.izinRepository,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
+                      const SizedBox(width: 8),
                       Expanded(
                         child: _buildStatCard(
                           'Sakit',
                           _jumlahSakit.toString(),
                           Colors.blue,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildStatCard(
-                          'Alpha',
-                          _jumlahAlpha.toString(),
-                          Colors.red,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => RiwayatIzinSiswaPage(
+                                  statusIzin: 'sakit',
+                                  repository: widget.izinRepository,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -161,9 +198,6 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
   }
 
   Widget _buildRingkasanKehadiran() {
-    final persentase = _rataRataKehadiran;
-    final nilai = persentase.clamp(0, 100);
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -179,29 +213,21 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
       ),
       child: Row(
         children: [
-          SizedBox(
+          Container(
             width: 70,
             height: 70,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CircularProgressIndicator(
-                  value: nilai / 100,
-                  strokeWidth: 8,
-                  backgroundColor: Colors.grey.shade100,
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.green),
-                ),
-                Center(
-                  child: Text(
-                    '${persentase.toStringAsFixed(1)}%',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Colors.green,
-                    ),
-                  ),
-                ),
-              ],
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$_totalKehadiran',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+                color: Colors.green,
+              ),
             ),
           ),
           const SizedBox(width: 16),
@@ -210,14 +236,13 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Tingkat Kehadiran',
+                  'Jumlah Kehadiran',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${_siswa.length} siswa bimbingan memiliki rata-rata '
-                  'kehadiran ${persentase.toStringAsFixed(1)}% berdasarkan '
-                  'data terbaru.',
+                  '$_totalKehadiran kali hadir tercatat dari '
+                  '${_siswa.length} siswa bimbingan.',
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.grey.shade600,
@@ -232,45 +257,50 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
     );
   }
 
-  Widget _buildStatCard(String title, String count, Color dotColor) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            count,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-        ],
+  Widget _buildStatCard(
+    String title,
+    String count,
+    Color dotColor, {
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade100),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              count,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildSiswaRekapItem(SiswaBimbingan siswa) {
-    final persentase = siswa.persentaseKehadiran.toDouble().clamp(0, 100);
-    final warna = persentase >= 90
-        ? Colors.green
-        : persentase >= 75
-        ? Colors.blue
-        : Colors.red;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -314,28 +344,65 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
                   ],
                 ),
               ),
-              Text(
-                '${siswa.persentaseKehadiran}%',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: warna,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${siswa.jumlahHadir}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Colors.green,
+                    ),
+                  ),
+                  Text(
+                    'kali hadir',
+                    style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: persentase / 100,
-              minHeight: 6,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: AlwaysStoppedAnimation<Color>(warna),
-            ),
-          ),
         ],
       ),
+    );
+  }
+}
+
+class DaftarSiswaHadirPage extends StatelessWidget {
+  final List<SiswaBimbingan> siswa;
+
+  const DaftarSiswaHadirPage({super.key, required this.siswa});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
+      appBar: AppBar(title: const Text('Siswa Hadir')),
+      body: siswa.isEmpty
+          ? const Center(
+              child: StatePesan(
+                icon: Icons.event_busy_outlined,
+                pesan: 'Belum ada siswa yang hadir.',
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: siswa.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final item = siswa[index];
+                return Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: CircleAvatar(child: Text(item.inisial)),
+                    title: Text(item.nama),
+                    subtitle: Text('${item.kelas} - ${item.instansi}'),
+                    trailing: Text('${item.jumlahHadir} kali hadir'),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
