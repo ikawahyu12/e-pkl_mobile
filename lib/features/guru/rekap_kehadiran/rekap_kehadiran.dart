@@ -74,12 +74,25 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
       _siswa.where((siswa) => siswa.status == StatusKehadiran.hadir).length;
 
   int get _jumlahIzin => _pengajuanIzin
-      .where((izin) => izin.jenis.trim().toLowerCase() == 'izin')
+      .where(
+        (izin) =>
+            izin.jenis.trim().toLowerCase() == 'izin' &&
+            _statusDisetujui(izin.status),
+      )
       .length;
 
   int get _jumlahSakit => _pengajuanIzin
-      .where((izin) => izin.jenis.trim().toLowerCase() == 'sakit')
+      .where(
+        (izin) =>
+            izin.jenis.trim().toLowerCase() == 'sakit' &&
+            _statusDisetujui(izin.status),
+      )
       .length;
+
+  bool _statusDisetujui(String status) {
+    final normalized = status.trim().toLowerCase();
+    return normalized == 'disetujui' || normalized == 'approved';
+  }
 
   int get _totalKehadiran =>
       _siswa.fold(0, (total, siswa) => total + siswa.jumlahHadir);

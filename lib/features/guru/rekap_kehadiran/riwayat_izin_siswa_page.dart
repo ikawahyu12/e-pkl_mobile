@@ -121,24 +121,73 @@ class _RiwayatIzinSiswaPageState extends State<RiwayatIzinSiswaPage> {
                 itemBuilder: (context, index) => _KartuPengajuanIzin(
                   pengajuan: _pengajuan[index],
                   imageHeaders: _lampiranHeaders,
+                  onValidasi: (status) => _validasi(index, status),
                 ),
               ),
       ),
     );
   }
+
+  Future<void> _validasi(int index, String status) async {
+    final pengajuan = _pengajuan[index];
+    try {
+      await _repository.validasi(
+        izinId: pengajuan.id,
+        status: status,
+      );
+      if (!mounted) return;
+      setState(() {
+        _pengajuan[index] = PengajuanIzinModel(
+          id: pengajuan.id,
+          namaSiswa: pengajuan.namaSiswa,
+          nisn: pengajuan.nisn,
+          jenis: pengajuan.jenis,
+          tanggalMulai: pengajuan.tanggalMulai,
+          tanggalSelesai: pengajuan.tanggalSelesai,
+          alasan: pengajuan.alasan,
+          status: status,
+          lampiran: pengajuan.lampiran,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            status == 'disetujui'
+                ? 'Izin berhasil disetujui.'
+                : 'Izin berhasil ditolak.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    }
+  }
 }
 
-class _KartuPengajuanIzin extends StatelessWidget {
+class _KartuPengajuanIzin extends StatefulWidget {
   final PengajuanIzinModel pengajuan;
   final Map<String, String> imageHeaders;
+  final Future<void> Function(String status) onValidasi;
 
   const _KartuPengajuanIzin({
     required this.pengajuan,
     required this.imageHeaders,
+    required this.onValidasi,
   });
 
   @override
+  State<_KartuPengajuanIzin> createState() => _KartuPengajuanIzinState();
+}
+
+class _KartuPengajuanIzinState extends State<_KartuPengajuanIzin> {
+  bool _memvalidasi = false;
+
+  @override
   Widget build(BuildContext context) {
+    final pengajuan = widget.pengajuan;
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -180,7 +229,7 @@ class _KartuPengajuanIzin extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     child: Image.network(
                       lampiran.url,
-                      headers: imageHeaders,
+                      headers: widget.imageHeaders,
                       height: 180,
                       width: double.infinity,
                       fit: BoxFit.cover,
@@ -198,17 +247,53 @@ class _KartuPengajuanIzin extends StatelessWidget {
               else
                 _lampiranFile(lampiran),
             ],
+            if (_statusMenunggu(pengajuan.status)) ...[
+              const SizedBox(height: 16),
+              if (_memvalidasi)
+                const Center(child: CircularProgressIndicator())
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _jalankanValidasi('ditolak'),
+                        icon: const Icon(Icons.close),
+                        label: const Text('Tidak Disetujui'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _jalankanValidasi('disetujui'),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Setujui'),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  bool _statusMenunggu(String status) {
+    final normalized = status.trim().toLowerCase();
+    return normalized == 'menunggu' || normalized == 'pending';
+  }
+
+  Future<void> _jalankanValidasi(String status) async {
+    setState(() => _memvalidasi = true);
+    await widget.onValidasi(status);
+    if (mounted) setState(() => _memvalidasi = false);
+  }
+
   String _labelStatus(String status) {
     switch (status.trim().toLowerCase()) {
       case 'menunggu':
       case 'pending':
-        return 'Menunggu';
+        return 'Menunggu disetujui';
       case 'disetujui':
       case 'approved':
         return 'Disetujui';
@@ -258,7 +343,7 @@ class _KartuPengajuanIzin extends StatelessWidget {
         child: InteractiveViewer(
           child: Image.network(
             url,
-            headers: imageHeaders,
+            headers: widget.imageHeaders,
             errorBuilder: (_, _, _) =>
                 const SizedBox(height: 200, child: Icon(Icons.broken_image)),
           ),

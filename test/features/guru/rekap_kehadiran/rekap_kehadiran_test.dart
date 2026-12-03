@@ -32,6 +32,12 @@ class _IzinRepositoryFake implements IzinGuruRepository {
 
   @override
   Future<Map<String, String>> lampiranHeaders() async => const {};
+
+  @override
+  Future<void> validasi({
+    required String izinId,
+    required String status,
+  }) async {}
 }
 
 void main() {

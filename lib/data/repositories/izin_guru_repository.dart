@@ -8,6 +8,10 @@ import 'guru_auth_repository_api.dart';
 abstract interface class IzinGuruRepository {
   Future<List<PengajuanIzinModel>> ambilDaftar();
   Future<Map<String, String>> lampiranHeaders();
+  Future<void> validasi({
+    required String izinId,
+    required String status,
+  });
 }
 
 class IzinGuruRepositoryApi implements IzinGuruRepository {
@@ -53,5 +57,17 @@ class IzinGuruRepositoryApi implements IzinGuruRepository {
       );
     }
     return {'Accept': 'image/*', 'Authorization': 'Bearer $token'};
+  }
+
+  @override
+  Future<void> validasi({
+    required String izinId,
+    required String status,
+  }) async {
+    await _apiClient.send(
+      method: 'POST',
+      path: 'guru/izin/$izinId/validasi',
+      body: {'status': status},
+    );
   }
 }

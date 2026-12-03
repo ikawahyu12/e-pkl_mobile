@@ -317,7 +317,7 @@ class _BuatPresensiPageState extends State<BuatPresensiPage> {
           ],
           const SizedBox(height: 16),
 
-          _buildLabel("TANGGAL ABSENSI"),
+          _buildLabel("TANGGAL PRESENSI"),
           InkWell(
             onTap: _pilihTanggal,
             child: Container(
@@ -464,7 +464,7 @@ class _BuatPresensiPageState extends State<BuatPresensiPage> {
                       ),
                     )
                   : const Text(
-                      "Simpan Absensi",
+                      "Simpan Presensi",
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

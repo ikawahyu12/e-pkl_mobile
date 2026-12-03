@@ -247,7 +247,7 @@ class _GuruHomePageState extends State<GuruHomePage> {
             items: [
               EpklMenuCepatItem(
                 icon: Icons.schedule,
-                label: 'Absensi',
+                label: 'Presensi',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => BuatPresensiPage()),
                 ),

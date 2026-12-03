@@ -4,6 +4,7 @@ import '../../../shared/widgets/epkl_widgets.dart';
 
 import 'buat_presensi.dart';
 import '../rekap_kehadiran/rekap_kehadiran.dart';
+import '../rekap_kehadiran/riwayat_izin_siswa_page.dart';
 
 class PresensiPage extends StatefulWidget {
   final VoidCallback? onBack;
@@ -80,6 +81,17 @@ class _PresensiPageState extends State<PresensiPage> {
                     );
                   },
                 ),
+                const SizedBox(height: 16),
+                _buildOptionCard(
+                  context,
+                  icon: Icons.fact_check_outlined,
+                  title: 'Validasi Izin',
+                  subtitle:
+                      'Setujui atau tolak pengajuan izin dan sakit siswa.',
+                  onTap: () {
+                    _bukaPilihanValidasi(context);
+                  },
+                ),
                 const SizedBox(height: 32),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -111,6 +123,48 @@ class _PresensiPageState extends State<PresensiPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _bukaPilihanValidasi(BuildContext context) async {
+    final jenis = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+              child: Text(
+                'Pilih jenis pengajuan',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.event_busy_outlined),
+              title: const Text('Izin'),
+              onTap: () => Navigator.pop(sheetContext, 'izin'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.sick_outlined),
+              title: const Text('Sakit'),
+              onTap: () => Navigator.pop(sheetContext, 'sakit'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+    if (!context.mounted || jenis == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => RiwayatIzinSiswaPage(statusIzin: jenis),
       ),
     );
   }

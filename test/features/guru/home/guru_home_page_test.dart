@@ -211,7 +211,7 @@ void main() {
       expect(find.text('Siswa Bimbingan'), findsOneWidget);
       expect(find.text('Kehadiran'), findsOneWidget);
       expect(find.text('Menu Cepat'), findsOneWidget);
-      expect(find.text('Absensi'), findsOneWidget);
+      expect(find.text('Presensi'), findsOneWidget);
       expect(find.text('Informasi Jurnal'), findsOneWidget);
       expect(find.text('Agenda'), findsOneWidget);
       expect(find.text('Informasi Terbaru'), findsOneWidget);
@@ -295,9 +295,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Halaman /guru/notifikasi'), findsOneWidget);
 
-      // Absensi membuka halaman presensi.
+      // Presensi membuka halaman buatan presensi.
       await _pasang(tester);
-      await tester.tap(find.text('Absensi'));
+      await tester.tap(find.text('Presensi'));
       await tester.pumpAndSettle();
       expect(find.byType(BuatPresensiPage), findsOneWidget);
       expect(find.text('WAKTU CHECK-IN'), findsOneWidget);
@@ -456,11 +456,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     await tester.scrollUntilVisible(
-      find.text('Simpan Absensi'),
+      find.text('Simpan Presensi'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Simpan Absensi'));
+    await tester.tap(find.text('Simpan Presensi'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

@@ -55,6 +55,24 @@ void main() {
       'Authorization': 'Bearer token-guru',
     });
   });
+
+  test('submits Guru permission validation', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/guru/izin/12/validasi');
+      expect(jsonDecode(request.body), {'status': 'disetujui'});
+      return _response({
+        'success': true,
+        'data': {'id': 12, 'status': 'disetujui'},
+      });
+    });
+    final repository = IzinGuruRepositoryApi(client: client);
+
+    await repository.validasi(
+      izinId: '12',
+      status: 'disetujui',
+    );
+  });
 }
 
 http.Response _response(Map<String, dynamic> body) {
