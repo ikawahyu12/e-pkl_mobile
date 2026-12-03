@@ -130,6 +130,89 @@ void main() {
     );
   });
 
+  testWidgets('baris siswa membuka rincian jumlah hadir, izin, dan sakit', (
+    tester,
+  ) async {
+    const siswa = SiswaBimbingan(
+      id: '42',
+      nama: 'Siswa Target',
+      nis: '0042',
+      kelas: 'XII RPL',
+      instansi: 'PT Uji',
+      status: StatusKehadiran.hadir,
+      jumlahHadir: 8,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RekapKehadiranPage(
+          repository: _SiswaRepositoryFake(const [siswa]),
+          izinRepository: _IzinRepositoryFake(const [
+            PengajuanIzinModel(
+              id: 'izin-1',
+              siswaId: '42',
+              namaSiswa: 'Siswa Target',
+              nisn: '0042',
+              jenis: 'izin',
+              tanggalMulai: '2026-11-27',
+              tanggalSelesai: '2026-11-27',
+              alasan: 'Keperluan keluarga',
+              status: 'disetujui',
+              lampiran: [],
+            ),
+            PengajuanIzinModel(
+              id: 'izin-2',
+              siswaId: '42',
+              namaSiswa: 'Siswa Target',
+              nisn: '0042',
+              jenis: 'izin',
+              tanggalMulai: '2026-11-28',
+              tanggalSelesai: '2026-11-28',
+              alasan: 'Menunggu persetujuan',
+              status: 'menunggu',
+              lampiran: [],
+            ),
+            PengajuanIzinModel(
+              id: 'sakit-1',
+              siswaId: '42',
+              namaSiswa: 'Siswa Target',
+              nisn: '0042',
+              jenis: 'sakit',
+              tanggalMulai: '2026-11-29',
+              tanggalSelesai: '2026-11-29',
+              alasan: 'Demam',
+              status: 'approved',
+              lampiran: [],
+            ),
+            PengajuanIzinModel(
+              id: 'izin-siswa-lain',
+              siswaId: '99',
+              namaSiswa: 'Siswa Lain',
+              nisn: '0099',
+              jenis: 'izin',
+              tanggalMulai: '2026-11-30',
+              tanggalSelesai: '2026-11-30',
+              alasan: 'Di luar hitungan',
+              status: 'disetujui',
+              lampiran: [],
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Siswa Target'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rekap Siswa Target'), findsOneWidget);
+    expect(find.text('8 kali'), findsOneWidget);
+    expect(find.text('1 kali'), findsNWidgets(2));
+    expect(find.text('Hadir'), findsOneWidget);
+    expect(find.text('Izin'), findsOneWidget);
+    expect(find.text('Sakit'), findsOneWidget);
+  });
+
   testWidgets('kartu Izin membuka halaman riwayat izin', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

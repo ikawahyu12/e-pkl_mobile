@@ -97,6 +97,28 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
   int get _totalKehadiran =>
       _siswa.fold(0, (total, siswa) => total + siswa.jumlahHadir);
 
+  int _jumlahIzinSiswa(SiswaBimbingan siswa, String jenis) => _pengajuanIzin
+      .where(
+        (izin) =>
+            izin.siswaId == siswa.id &&
+            izin.jenis.trim().toLowerCase() == jenis &&
+            _statusDisetujui(izin.status),
+      )
+      .length;
+
+  void _bukaRekapSiswa(SiswaBimbingan siswa) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => DetailRekapKehadiranSiswaPage(
+          siswa: siswa,
+          jumlahIzin: _jumlahIzinSiswa(siswa, 'izin'),
+          jumlahSakit: _jumlahIzinSiswa(siswa, 'sakit'),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -203,7 +225,11 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
                       pesan: 'Belum ada data siswa bimbingan.',
                     )
                   else
-                    for (final siswa in _siswa) _buildSiswaRekapItem(siswa),
+                    for (final siswa in _siswa)
+                      _buildSiswaRekapItem(
+                        siswa,
+                        onTap: () => _bukaRekapSiswa(siswa),
+                      ),
                 ],
               ),
       ),
@@ -313,68 +339,177 @@ class _RekapKehadiranPageState extends State<RekapKehadiranPage> {
     );
   }
 
-  Widget _buildSiswaRekapItem(SiswaBimbingan siswa) {
+  Widget _buildSiswaRekapItem(
+    SiswaBimbingan siswa, {
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Colors.grey.shade100,
+                  child: Text(
+                    siswa.inisial,
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        siswa.nama,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        siswa.kelas,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${siswa.jumlahHadir}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Colors.green,
+                      ),
+                    ),
+                    Text(
+                      'kali hadir',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right, color: Colors.grey.shade500),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DetailRekapKehadiranSiswaPage extends StatelessWidget {
+  final SiswaBimbingan siswa;
+  final int jumlahIzin;
+  final int jumlahSakit;
+
+  const DetailRekapKehadiranSiswaPage({
+    super.key,
+    required this.siswa,
+    required this.jumlahIzin,
+    required this.jumlahSakit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FA),
+      appBar: AppBar(title: Text('Rekap ${siswa.nama}')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(siswa.kelas, style: TextStyle(color: Colors.grey.shade600)),
+          const SizedBox(height: 16),
+          _DetailKehadiranItem(
+            label: 'Hadir',
+            jumlah: siswa.jumlahHadir,
+            warna: Colors.green,
+            icon: Icons.check_circle_outline,
+          ),
+          const SizedBox(height: 12),
+          _DetailKehadiranItem(
+            label: 'Izin',
+            jumlah: jumlahIzin,
+            warna: Colors.orange,
+            icon: Icons.event_busy_outlined,
+          ),
+          const SizedBox(height: 12),
+          _DetailKehadiranItem(
+            label: 'Sakit',
+            jumlah: jumlahSakit,
+            warna: Colors.blue,
+            icon: Icons.medical_services_outlined,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailKehadiranItem extends StatelessWidget {
+  final String label;
+  final int jumlah;
+  final Color warna;
+  final IconData icon;
+
+  const _DetailKehadiranItem({
+    required this.label,
+    required this.jumlah,
+    required this.warna,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: Colors.grey.shade100,
-                child: Text(
-                  siswa.inisial,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      siswa.nama,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      siswa.kelas,
-                      style: const TextStyle(fontSize: 10, color: Colors.grey),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${siswa.jumlahHadir}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Colors.green,
-                    ),
-                  ),
-                  Text(
-                    'kali hadir',
-                    style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
-                  ),
-                ],
-              ),
-            ],
+          CircleAvatar(
+            backgroundColor: warna.withValues(alpha: 0.1),
+            child: Icon(icon, color: warna),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Text(
+            '$jumlah kali',
+            style: TextStyle(
+              color: warna,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),

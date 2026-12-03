@@ -28,7 +28,7 @@ void main() {
             'tanggal_selesai': '2026-11-28',
             'alasan': 'Keperluan keluarga',
             'status': 'Menunggu',
-            'siswa': {'nama_lengkap': 'Siswa Uji', 'nisn': '12345'},
+            'siswa': {'id': 42, 'nama_lengkap': 'Siswa Uji', 'nisn': '12345'},
             'lampiran': {
               'nama_file': 'surat.jpg',
               'mime_type': 'image/jpeg',
@@ -43,6 +43,7 @@ void main() {
     final hasil = await repository.ambilDaftar();
 
     expect(hasil, hasLength(1));
+    expect(hasil.single.siswaId, '42');
     expect(hasil.single.namaSiswa, 'Siswa Uji');
     expect(hasil.single.status, 'Menunggu');
     expect(hasil.single.lampiran.single.isImage, isTrue);

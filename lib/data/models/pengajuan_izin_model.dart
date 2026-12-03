@@ -2,6 +2,7 @@ import '../../core/config/api_config.dart';
 
 class PengajuanIzinModel {
   final String id;
+  final String siswaId;
   final String namaSiswa;
   final String nisn;
   final String jenis;
@@ -13,6 +14,7 @@ class PengajuanIzinModel {
 
   const PengajuanIzinModel({
     required this.id,
+    this.siswaId = '',
     required this.namaSiswa,
     required this.nisn,
     required this.jenis,
@@ -33,6 +35,9 @@ class PengajuanIzinModel {
 
     return PengajuanIzinModel(
       id: json['id']?.toString() ?? '',
+      siswaId:
+          (json['siswa_id'] ?? siswa['id'] ?? siswa['siswa_id'])?.toString() ??
+          '',
       namaSiswa:
           (json['nama_siswa'] ?? json['nama_lengkap'] ?? siswa['nama_lengkap'])
               ?.toString() ??
